@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Turon Tour — Target Training (41 слайд)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      cursor: pointer;
+    }
+
+    body.hud-hidden .stage {
+      cursor: none;
+    }
+
+    .slide-img {
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      display: block;
+      transition: opacity 0.12s ease-out;
+      will-change: opacity;
+    }
+
+    .slide-img.loading {
+      opacity: 0.7;
+    }
+
+    /* Subtle 2px progress line at the very bottom */
+    .progress-track {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.78);
+      transition: width 0.2s ease;
+    }
+
+    /* Auto-hiding bottom control bar */
+    .hud {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(15, 18, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 30;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    body.hud-hidden .hud {
+      opacity: 0;
+      transform: translateX(-50%) translateY(14px);
+      pointer-events: none;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 0;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      height: 38px;
+      min-width: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .hud-btn:hover,
+    .hud-btn:focus {
+      background: rgba(255, 255, 255, 0.24);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.active {
+      background: #2563eb;
+    }
+
+    .counter {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      min-width: 70px;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.92);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Jump indicator when typing slide number */
+    .jump-toast {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(15, 18, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 18px;
+      font-weight: 700;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .jump-toast.visible {
+      opacity: 1;
+    }
+
+    /* Slide Grid Overview */
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.95);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      padding: 24px 32px;
+      overflow-y: auto;
+    }
+
+    .grid-overlay.open {
+      display: flex;
+    }
+
+    .grid-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+
+    .grid-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .grid-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      padding-bottom: 40px;
+    }
+
+    .thumb-card {
+      position: relative;
+      background: #141820;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      aspect-ratio: 16 / 9;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .thumb-card:hover,
+    .thumb-card:focus {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.55);
+      outline: none;
+    }
+
+    .thumb-card.current {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.45);
+    }
+
+    .thumb-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-num {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.78);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+      .hud {
+        bottom: 14px;
+        gap: 6px;
+        padding: 8px 12px;
+      }
+      .hud-btn {
+        height: 36px;
+        min-width: 36px;
+        padding: 0 10px;
+        font-size: 14px;
+      }
+      .hud-label {
+        display: none;
+      }
+      .grid-overlay {
+        padding: 16px;
+      }
+      .grid-list {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="Презентация">
+    <img id="slideImg" class="slide-img" src="slides/slide-01.jpg" alt="Слайд 1">
+  </main>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="jump-toast" id="jumpToast"></div>
+
+  <nav class="hud" id="hud" aria-label="Управление презентацией">
+    <button class="hud-btn" id="prevBtn" title="Предыдущий слайд (←)">←</button>
+    <span class="counter" id="counter">1 / 41</span>
+    <button class="hud-btn" id="nextBtn" title="Следующий слайд (→)">→</button>
+    <button class="hud-btn" id="gridBtn" title="Все слайды (G)">▦ <span class="hud-label">Слайды</span></button>
+    <button class="hud-btn" id="fsBtn" title="На весь экран (F)">⛶ <span class="hud-label">Экран</span></button>
+  </nav>
+
+  <section class="grid-overlay" id="gridOverlay" aria-label="Все слайды">
+    <div class="grid-header">
+      <div class="grid-title">Turon Tour — Target Training (41 слайд)</div>
+      <button class="hud-btn" id="closeGridBtn">✕ Закрыть</button>
+    </div>
+    <div class="grid-list" id="gridList"></div>
+  </section>
+
+  <script>
+    (function () {
+      var TOTAL_SLIDES = 41;
+      var current = 1;
+      var hudTimer = null;
+      var jumpBuffer = "";
+      var jumpTimer = null;
+      var gridBuilt = false;
+      var preloaded = {};
+
+      var stage = document.getElementById("stage");
+      var slideImg = document.getElementById("slideImg");
+      var counter = document.getElementById("counter");
+      var progressFill = document.getElementById("progressFill");
+      var prevBtn = document.getElementById("prevBtn");
+      var nextBtn = document.getElementById("nextBtn");
+      var gridBtn = document.getElementById("gridBtn");
+      var fsBtn = document.getElementById("fsBtn");
+      var gridOverlay = document.getElementById("gridOverlay");
+      var gridList = document.getElementById("gridList");
+      var closeGridBtn = document.getElementById("closeGridBtn");
+      var jumpToast = document.getElementById("jumpToast");
+
+      function pad(n) {
+        return n < 10 ? "0" + n : String(n);
+      }
+
+      function slideSrc(n) {
+        return "slides/slide-" + pad(n) + ".jpg";
+      }
+
+      function preload(n) {
+        if (n < 1 || n > TOTAL_SLIDES || preloaded[n]) return;
+        var img = new Image();
+        img.src = slideSrc(n);
+        preloaded[n] = img;
+      }
+
+      function showHud() {
+        document.body.classList.remove("hud-hidden");
+        clearTimeout(hudTimer);
+        hudTimer = setTimeout(function () {
+          if (!gridOverlay.classList.contains("open")) {
+            document.body.classList.add("hud-hidden");
+          }
+        }, 2500);
+      }
+
+      function updateHash(n) {
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", "#" + n);
+          } else {
+            window.location.hash = String(n);
+          }
+        } catch (e) {}
+      }
+
+      function goTo(n, skipHash) {
+        var target = Math.max(1, Math.min(TOTAL_SLIDES, n));
+        current = target;
+
+        var src = slideSrc(current);
+        if (slideImg.getAttribute("src") !== src) {
+          slideImg.classList.add("loading");
+          slideImg.src = src;
+        }
+        slideImg.alt = "Слайд " + current;
+        counter.textContent = current + " / " + TOTAL_SLIDES;
+        progressFill.style.width = ((current / TOTAL_SLIDES) * 100).toFixed(2) + "%";
+
+        if (!skipHash) updateHash(current);
+
+        // Preload upcoming and previous slides for instant TV flipping
+        preload(current + 1);
+        preload(current + 2);
+        preload(current + 3);
+        preload(current - 1);
+
+        if (gridBuilt) {
+          var cards = gridList.querySelectorAll(".thumb-card");
+          for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle("current", i + 1 === current);
+          }
+        }
+      }
+
+      slideImg.addEventListener("load", function () {
+        slideImg.classList.remove("loading");
+      });
+
+      function next() {
+        if (current < TOTAL_SLIDES) goTo(current + 1);
+      }
+
+      function prev() {
+        if (current > 1) goTo(current - 1);
+      }
+
+      function toggleFullscreen() {
+        var doc = document;
+        var el = document.documentElement;
+        var isFs = doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement;
+        if (!isFs) {
+          if (el.requestFullscreen) el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          else if (el.mozRequestFullScreen) el.mozRequestFullScreen();
+          else if (el.msRequestFullscreen) el.msRequestFullscreen();
+        } else {
+          if (doc.exitFullscreen) doc.exitFullscreen();
+          else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+          else if (doc.mozCancelFullScreen) doc.mozCancelFullScreen();
+          else if (doc.msExitFullscreen) doc.msExitFullscreen();
+        }
+      }
+
+      function buildGrid() {
+        if (gridBuilt) return;
+        gridBuilt = true;
+        var frag = document.createDocumentFragment();
+        for (var i = 1; i <= TOTAL_SLIDES; i++) {
+          (function (idx) {
+            var card = document.createElement("button");
+            card.type = "button";
+            card.className = "thumb-card" + (idx === current ? " current" : "");
+            card.innerHTML = '<img loading="lazy" src="' + slideSrc(idx) + '" alt="Слайд ' + idx + '"><span class="thumb-num">' + idx + '</span>';
+            card.addEventListener("click", function () {
+              goTo(idx);
+              closeGrid();
+            });
+            frag.appendChild(card);
+          })(i);
+        }
+        gridList.appendChild(frag);
+      }
+
+      function openGrid() {
+        buildGrid();
+        gridOverlay.classList.add("open");
+        document.body.classList.remove("hud-hidden");
+        var activeCard = gridList.querySelector(".thumb-card.current");
+        if (activeCard) {
+          activeCard.scrollIntoView({ block: "center", behavior: "instant" });
+          activeCard.focus();
+        }
+      }
+
+      function closeGrid() {
+        gridOverlay.classList.remove("open");
+        showHud();
+      }
+
+      function toggleGrid() {
+        if (gridOverlay.classList.contains("open")) closeGrid();
+        else openGrid();
+      }
+
+      // Click zones on stage (left 25% = prev, right 75% = next)
+      stage.addEventListener("click", function (e) {
+        if (e.target.closest && e.target.closest(".hud")) return;
+        var ratio = e.clientX / window.innerWidth;
+        if (ratio < 0.25) prev();
+        else next();
+        showHud();
+      });
+
+      stage.addEventListener("dblclick", function () {
+        toggleFullscreen();
+      });
+
+      prevBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        prev();
+        showHud();
+      });
+
+      nextBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        next();
+        showHud();
+      });
+
+      gridBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleGrid();
+      });
+
+      closeGridBtn.addEventListener("click", function () {
+        closeGrid();
+      });
+
+      fsBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleFullscreen();
+        showHud();
+      });
+
+      // Touch swipe navigation
+      var touchStartX = 0;
+      var touchStartY = 0;
+      stage.addEventListener("touchstart", function (e) {
+        if (!e.touches || !e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        showHud();
+      }, { passive: true });
+
+      stage.addEventListener("touchend", function (e) {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) next();
+          else prev();
+        }
+      }, { passive: true });
+
+      // Mouse movement reveals HUD
+      window.addEventListener("mousemove", showHud, { passive: true });
+
+      // Keyboard & Smart TV Remote navigation
+      window.addEventListener("keydown", function (e) {
+        var key = e.key || "";
+        var code = e.keyCode || 0;
+
+        if (gridOverlay.classList.contains("open")) {
+          if (key === "Escape" || key === "g" || key === "G" || code === 27 || code === 10009) {
+            e.preventDefault();
+            closeGrid();
+          }
+          return;
+        }
+
+        // Number entry to jump directly to a slide (e.g. type "15" then Enter)
+        if (/^[0-9]$/.test(key)) {
+          jumpBuffer += key;
+          if (jumpBuffer.length > 2) jumpBuffer = jumpBuffer.slice(-2);
+          jumpToast.textContent = "Слайд: " + jumpBuffer;
+          jumpToast.classList.add("visible");
+          clearTimeout(jumpTimer);
+          jumpTimer = setTimeout(function () {
+            var num = parseInt(jumpBuffer, 10);
+            if (!isNaN(num) && num >= 1 && num <= TOTAL_SLIDES) {
+              goTo(num);
+            }
+            jumpBuffer = "";
+            jumpToast.classList.remove("visible");
+          }, 900);
+          return;
+        }
+
+        if (key === "Enter" && jumpBuffer) {
+          e.preventDefault();
+          clearTimeout(jumpTimer);
+          var num = parseInt(jumpBuffer, 10);
+          if (!isNaN(num) && num >= 1 && num <= TOTAL_SLIDES) {
+            goTo(num);
+          }
+          jumpBuffer = "";
+          jumpToast.classList.remove("visible");
+          return;
+        }
+
+        // Next slide keys (including Smart TV remote OK/Right/Down/Ch+/FF)
+        if (
+          key === "ArrowRight" || key === "ArrowDown" || key === "PageDown" ||
+          key === " " || key === "Enter" || key === "MediaFastForward" || key === "ChannelUp" ||
+          code === 39 || code === 40 || code === 34 || code === 32 || code === 13 || code === 427 || code === 417
+        ) {
+          e.preventDefault();
+          next();
+          return;
+        }
+
+        // Previous slide keys (including Smart TV remote Left/Up/Ch-/RW/Back)
+        if (
+          key === "ArrowLeft" || key === "ArrowUp" || key === "PageUp" ||
+          key === "Backspace" || key === "MediaRewind" || key === "ChannelDown" ||
+          code === 37 || code === 38 || code === 33 || code === 8 || code === 428 || code === 412
+        ) {
+          e.preventDefault();
+          prev();
+          return;
+        }
+
+        if (key === "Home" || code === 36) {
+          e.preventDefault();
+          goTo(1);
+          return;
+        }
+
+        if (key === "End" || code === 35) {
+          e.preventDefault();
+          goTo(TOTAL_SLIDES);
+          return;
+        }
+
+        if (key === "f" || key === "F" || key === "а" || key === "А") {
+          e.preventDefault();
+          toggleFullscreen();
+          return;
+        }
+
+        if (key === "g" || key === "G" || key === "п" || key === "П" || key === "o" || key === "O") {
+          e.preventDefault();
+          toggleGrid();
+          return;
+        }
+      });
+
+      window.addEventListener("hashchange", function () {
+        var h = parseInt(window.location.hash.replace("#", ""), 10);
+        if (!isNaN(h) && h >= 1 && h <= TOTAL_SLIDES && h !== current) {
+          goTo(h, true);
+        }
+      });
+
+      // Init from hash if present
+      var initial = parseInt(window.location.hash.replace("#", ""), 10);
+      if (isNaN(initial) || initial < 1 || initial > TOTAL_SLIDES) {
+        initial = 1;
+      }
+      goTo(initial, true);
+      showHud();
+    })();
+  </script>
+</body>
+</html>
